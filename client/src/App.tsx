@@ -4,9 +4,10 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
-import { StoreIcon, PackageIcon } from "@/components/icons";
+import { StoreIcon, PackageIcon, ChartIcon } from "@/components/icons";
 import POS from "@/pages/pos";
 import Products from "@/pages/products";
+import Sales from "@/pages/sales";
 
 function Navigation() {
   const [location] = useLocation();
@@ -49,6 +50,17 @@ function Navigation() {
             <span className="hidden sm:inline">Produtos</span>
           </Button>
         </Link>
+        <Link href="/vendas">
+          <Button
+            variant={location === "/vendas" ? "secondary" : "ghost"}
+            size="sm"
+            className={`gap-2 ${location === "/vendas" ? "bg-neon-purple/20 text-neon-purple" : ""}`}
+            data-testid="nav-vendas"
+          >
+            <ChartIcon className="h-4 w-4" />
+            <span className="hidden sm:inline">Vendas</span>
+          </Button>
+        </Link>
       </nav>
     </header>
   );
@@ -59,6 +71,7 @@ function Router() {
     <Switch>
       <Route path="/" component={POS} />
       <Route path="/produtos" component={Products} />
+      <Route path="/vendas" component={Sales} />
       <Route>
         <div className="flex h-full items-center justify-center">
           <p className="text-muted-foreground">Página não encontrada</p>
