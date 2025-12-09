@@ -42,8 +42,8 @@ export const insertSaleSchema = createInsertSchema(sales).omit({
 export type InsertSale = z.infer<typeof insertSaleSchema>;
 export type Sale = typeof sales.$inferSelect;
 
-// Categories for products
-export const PRODUCT_CATEGORIES = [
+// Default categories for products
+export const DEFAULT_CATEGORIES = [
   "Tabaco",
   "Acessórios",
   "Bebidas",
@@ -51,7 +51,14 @@ export const PRODUCT_CATEGORIES = [
   "Outros",
 ] as const;
 
-export type ProductCategory = typeof PRODUCT_CATEGORIES[number];
+export type ProductCategory = string;
+
+// Category schema for custom categories
+export interface Category {
+  id: string;
+  name: string;
+  color: string;
+}
 
 // Users table (kept for compatibility)
 export const users = pgTable("users", {
