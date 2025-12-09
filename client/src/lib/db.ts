@@ -1,8 +1,8 @@
 import type { Product, CartItem, Sale } from "@shared/schema";
 
-const DB_NAME = "karbking_pos_v4";
+const DB_NAME = "karbking_pos_v5";
 const DB_VERSION = 1;
-const SEEDED_KEY = "karbking_seeded_v4";
+const SEEDED_KEY = "karbking_seeded_v5";
 
 let dbInstance: IDBDatabase | null = null;
 
@@ -145,19 +145,48 @@ export async function getAllSales(): Promise<Sale[]> {
   });
 }
 
+export async function updateStock(productId: string, quantitySold: number): Promise<void> {
+  const db = await getDB();
+  
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("products", "readwrite");
+    const store = tx.objectStore("products");
+    const getReq = store.get(productId);
+    
+    getReq.onsuccess = () => {
+      const product = getReq.result as Product | undefined;
+      if (product) {
+        const newStock = Math.max(0, (product.stock ?? 0) - quantitySold);
+        store.put({ ...product, stock: newStock });
+      }
+    };
+    
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => {
+      console.error("Failed to update stock:", tx.error);
+      reject(new Error("Failed to update stock"));
+    };
+  });
+}
+
+export async function getLowStockProducts(): Promise<Product[]> {
+  const products = await getAllProducts();
+  return products.filter((p) => (p.stock ?? 0) <= (p.lowStockThreshold ?? 5));
+}
+
 const DEMO_PRODUCTS = [
-  { name: "Cigarro Marlboro", price: 12.50, category: "Tabaco" },
-  { name: "Cigarro Lucky Strike", price: 11.00, category: "Tabaco" },
-  { name: "Tabaco Drum 30g", price: 28.00, category: "Tabaco" },
-  { name: "Seda Smoking", price: 3.50, category: "Acessórios" },
-  { name: "Isqueiro Bic", price: 5.00, category: "Acessórios" },
-  { name: "Filtros Raw", price: 4.00, category: "Acessórios" },
-  { name: "Refrigerante Lata", price: 6.00, category: "Bebidas" },
-  { name: "Água Mineral", price: 3.00, category: "Bebidas" },
-  { name: "Energético Monster", price: 12.00, category: "Bebidas" },
-  { name: "Chiclete Trident", price: 2.50, category: "Snacks" },
-  { name: "Bala Halls", price: 2.00, category: "Snacks" },
-  { name: "Amendoim Japonês", price: 5.00, category: "Snacks" },
+  { name: "Cigarro Marlboro", price: 12.50, category: "Tabaco", stock: 50, lowStockThreshold: 10 },
+  { name: "Cigarro Lucky Strike", price: 11.00, category: "Tabaco", stock: 35, lowStockThreshold: 10 },
+  { name: "Tabaco Drum 30g", price: 28.00, category: "Tabaco", stock: 8, lowStockThreshold: 10 },
+  { name: "Seda Smoking", price: 3.50, category: "Acessórios", stock: 100, lowStockThreshold: 20 },
+  { name: "Isqueiro Bic", price: 5.00, category: "Acessórios", stock: 45, lowStockThreshold: 15 },
+  { name: "Filtros Raw", price: 4.00, category: "Acessórios", stock: 3, lowStockThreshold: 10 },
+  { name: "Refrigerante Lata", price: 6.00, category: "Bebidas", stock: 24, lowStockThreshold: 12 },
+  { name: "Água Mineral", price: 3.00, category: "Bebidas", stock: 48, lowStockThreshold: 12 },
+  { name: "Energético Monster", price: 12.00, category: "Bebidas", stock: 0, lowStockThreshold: 6 },
+  { name: "Chiclete Trident", price: 2.50, category: "Snacks", stock: 30, lowStockThreshold: 10 },
+  { name: "Bala Halls", price: 2.00, category: "Snacks", stock: 60, lowStockThreshold: 15 },
+  { name: "Amendoim Japonês", price: 5.00, category: "Snacks", stock: 20, lowStockThreshold: 10 },
 ];
 
 export async function initializeWithDemoData(): Promise<Product[]> {

@@ -9,6 +9,8 @@ export const products = pgTable("products", {
   name: text("name").notNull(),
   price: real("price").notNull(),
   category: text("category").notNull(),
+  stock: integer("stock").notNull().default(0),
+  lowStockThreshold: integer("low_stock_threshold").notNull().default(5),
 });
 
 export const insertProductSchema = createInsertSchema(products).omit({

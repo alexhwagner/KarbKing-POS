@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { ProductForm } from "@/components/product-form";
 import { SearchIcon, PlusIcon, EditIcon, TrashIcon } from "@/components/icons";
+import { AlertTriangle } from "lucide-react";
 import { useProducts } from "@/hooks/use-products";
 import { useToast } from "@/hooks/use-toast";
 import type { Product } from "@shared/schema";
@@ -42,6 +43,10 @@ export default function Products() {
       product.name.toLowerCase().includes(search.toLowerCase())
     );
   }, [products, search]);
+
+  const lowStockProducts = useMemo(() => {
+    return products.filter((p) => (p.stock ?? 0) <= (p.lowStockThreshold ?? 5));
+  }, [products]);
 
   const handleCreate = async (data: Omit<Product, "id">) => {
     try {
@@ -119,6 +124,36 @@ export default function Products() {
         </Button>
       </div>
 
+      {lowStockProducts.length > 0 && !loading && (
+        <Card className="mb-4 border-amber-500/30 bg-amber-500/10 p-4" data-testid="alert-low-stock">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" />
+            <div className="min-w-0 flex-1">
+              <h3 className="font-semibold text-amber-400">Alerta de Estoque Baixo</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {lowStockProducts.length} produto{lowStockProducts.length > 1 ? "s" : ""} com estoque baixo ou zerado:
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {lowStockProducts.slice(0, 6).map((p) => (
+                  <Badge
+                    key={p.id}
+                    variant="outline"
+                    className={`text-xs ${(p.stock ?? 0) === 0 ? "border-destructive/30 bg-destructive/20 text-destructive" : "border-amber-500/30 bg-amber-500/20 text-amber-400"}`}
+                  >
+                    {p.name} ({p.stock ?? 0})
+                  </Badge>
+                ))}
+                {lowStockProducts.length > 6 && (
+                  <Badge variant="outline" className="text-xs">
+                    +{lowStockProducts.length - 6} mais
+                  </Badge>
+                )}
+              </div>
+            </div>
+          </div>
+        </Card>
+      )}
+
       <div className="flex-1 overflow-y-auto">
         {loading ? (
           <div className="space-y-3">
@@ -161,13 +196,28 @@ export default function Products() {
                     >
                       {product.category}
                     </Badge>
+                    {(product.stock ?? 0) === 0 && (
+                      <Badge variant="outline" className="border-destructive/30 bg-destructive/20 text-xs text-destructive">
+                        Sem estoque
+                      </Badge>
+                    )}
+                    {(product.stock ?? 0) > 0 && (product.stock ?? 0) <= (product.lowStockThreshold ?? 5) && (
+                      <Badge variant="outline" className="border-amber-500/30 bg-amber-500/20 text-xs text-amber-400">
+                        Baixo
+                      </Badge>
+                    )}
                   </div>
-                  <p
-                    className="mt-1 text-lg font-bold text-neon-green"
-                    data-testid={`text-manage-price-${product.id}`}
-                  >
-                    R$ {product.price.toFixed(2)}
-                  </p>
+                  <div className="mt-1 flex items-center gap-3">
+                    <p
+                      className="text-lg font-bold text-neon-green"
+                      data-testid={`text-manage-price-${product.id}`}
+                    >
+                      R$ {product.price.toFixed(2)}
+                    </p>
+                    <span className="text-sm text-muted-foreground" data-testid={`text-manage-stock-${product.id}`}>
+                      Estoque: {product.stock ?? 0}
+                    </span>
+                  </div>
                 </div>
                 <div className="flex gap-2">
                   <Button

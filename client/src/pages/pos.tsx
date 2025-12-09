@@ -7,7 +7,7 @@ import { ReceiptModal } from "@/components/receipt-modal";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useProducts } from "@/hooks/use-products";
 import { useCart } from "@/hooks/use-cart";
-import { addSale } from "@/lib/db";
+import { addSale, updateStock } from "@/lib/db";
 import { useToast } from "@/hooks/use-toast";
 import type { CartItem, Sale } from "@shared/schema";
 
@@ -18,7 +18,7 @@ interface CompletedSale {
 }
 
 export default function POS() {
-  const { products, loading } = useProducts();
+  const { products, loading, reload: reloadProducts } = useProducts();
   const {
     items,
     addToCart,
@@ -80,8 +80,17 @@ export default function POS() {
     }
   };
 
-  const handleConfirmSale = () => {
+  const handleConfirmSale = async () => {
     if (!completedSale) return;
+    
+    try {
+      for (const item of completedSale.items) {
+        await updateStock(item.product.id, item.quantity);
+      }
+      await reloadProducts();
+    } catch (error) {
+      console.error("Error updating stock:", error);
+    }
     
     setShowReceipt(false);
     clearCart();

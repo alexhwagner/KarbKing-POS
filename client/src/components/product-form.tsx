@@ -23,6 +23,8 @@ const productFormSchema = z.object({
   name: z.string().min(1, "Nome é obrigatório"),
   price: z.coerce.number().positive("Preço deve ser positivo"),
   category: z.string().min(1, "Categoria é obrigatória"),
+  stock: z.coerce.number().int().min(0, "Estoque não pode ser negativo"),
+  lowStockThreshold: z.coerce.number().int().min(0, "Limite não pode ser negativo"),
 });
 
 type ProductFormData = z.infer<typeof productFormSchema>;
@@ -53,6 +55,8 @@ export function ProductForm({
       name: product?.name || "",
       price: product?.price || 0,
       category: product?.category || "",
+      stock: product?.stock ?? 0,
+      lowStockThreshold: product?.lowStockThreshold ?? 5,
     },
   });
 
@@ -86,44 +90,78 @@ export function ProductForm({
             )}
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="price">Preço (R$)</Label>
-            <Input
-              id="price"
-              type="number"
-              step="0.01"
-              min="0"
-              placeholder="0.00"
-              {...register("price")}
-              data-testid="input-product-price"
-            />
-            {errors.price && (
-              <p className="text-sm text-destructive">{errors.price.message}</p>
-            )}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="price">Preço (R$)</Label>
+              <Input
+                id="price"
+                type="number"
+                step="0.01"
+                min="0"
+                placeholder="0.00"
+                {...register("price")}
+                data-testid="input-product-price"
+              />
+              {errors.price && (
+                <p className="text-sm text-destructive">{errors.price.message}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="category">Categoria</Label>
+              <Select
+                value={category}
+                onValueChange={(value) => setValue("category", value)}
+              >
+                <SelectTrigger data-testid="select-category">
+                  <SelectValue placeholder="Selecione" />
+                </SelectTrigger>
+                <SelectContent>
+                  {PRODUCT_CATEGORIES.map((cat) => (
+                    <SelectItem key={cat} value={cat}>
+                      {cat}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {errors.category && (
+                <p className="text-sm text-destructive">
+                  {errors.category.message}
+                </p>
+              )}
+            </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="category">Categoria</Label>
-            <Select
-              value={category}
-              onValueChange={(value) => setValue("category", value)}
-            >
-              <SelectTrigger data-testid="select-category">
-                <SelectValue placeholder="Selecione uma categoria" />
-              </SelectTrigger>
-              <SelectContent>
-                {PRODUCT_CATEGORIES.map((cat) => (
-                  <SelectItem key={cat} value={cat}>
-                    {cat}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {errors.category && (
-              <p className="text-sm text-destructive">
-                {errors.category.message}
-              </p>
-            )}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="stock">Estoque</Label>
+              <Input
+                id="stock"
+                type="number"
+                min="0"
+                placeholder="0"
+                {...register("stock")}
+                data-testid="input-product-stock"
+              />
+              {errors.stock && (
+                <p className="text-sm text-destructive">{errors.stock.message}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="lowStockThreshold">Alerta Estoque Baixo</Label>
+              <Input
+                id="lowStockThreshold"
+                type="number"
+                min="0"
+                placeholder="5"
+                {...register("lowStockThreshold")}
+                data-testid="input-product-threshold"
+              />
+              {errors.lowStockThreshold && (
+                <p className="text-sm text-destructive">{errors.lowStockThreshold.message}</p>
+              )}
+            </div>
           </div>
 
           <div className="flex gap-3 pt-4">
