@@ -1,15 +1,16 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { ProductCard } from "@/components/product-card";
 import { CartSidebar } from "@/components/cart-sidebar";
 import { MobileCart } from "@/components/mobile-cart";
 import { SearchBar } from "@/components/search-bar";
 import { ReceiptModal } from "@/components/receipt-modal";
+import { CartToast } from "@/components/cart-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useProducts } from "@/hooks/use-products";
 import { useCart } from "@/hooks/use-cart";
 import { addSale, updateStock } from "@/lib/db";
 import { useToast } from "@/hooks/use-toast";
-import type { CartItem, Sale } from "@shared/schema";
+import type { CartItem, Sale, Product } from "@shared/schema";
 
 interface CompletedSale {
   items: CartItem[];
@@ -34,7 +35,13 @@ export default function POS() {
   const [showReceipt, setShowReceipt] = useState(false);
   const [completedSale, setCompletedSale] = useState<CompletedSale | null>(null);
   const [isCheckingOut, setIsCheckingOut] = useState(false);
+  const [addedProduct, setAddedProduct] = useState<Product | null>(null);
   const { toast } = useToast();
+
+  const handleAddToCart = useCallback((product: Product) => {
+    addToCart(product);
+    setAddedProduct(product);
+  }, [addToCart]);
 
   const filteredProducts = useMemo(() => {
     return products.filter((product) => {
@@ -134,7 +141,7 @@ export default function POS() {
                 <ProductCard
                   key={product.id}
                   product={product}
-                  onAdd={addToCart}
+                  onAdd={handleAddToCart}
                 />
               ))}
             </div>
@@ -170,6 +177,8 @@ export default function POS() {
           onConfirm={handleConfirmSale}
         />
       )}
+
+      <CartToast product={addedProduct} onClose={() => setAddedProduct(null)} />
     </div>
   );
 }

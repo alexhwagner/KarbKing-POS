@@ -1,8 +1,10 @@
-import type { Product, CartItem, Sale } from "@shared/schema";
+import type { Product, CartItem, Sale, Category } from "@shared/schema";
+import { DEFAULT_CATEGORIES } from "@shared/schema";
 
-const DB_NAME = "karbking_pos_v5";
-const DB_VERSION = 1;
-const SEEDED_KEY = "karbking_seeded_v5";
+const DB_NAME = "karbking_pos_v6";
+const DB_VERSION = 2;
+const SEEDED_KEY = "karbking_seeded_v6";
+const CATEGORIES_KEY = "karbking_categories";
 
 let dbInstance: IDBDatabase | null = null;
 
@@ -34,6 +36,10 @@ function getDB(): Promise<IDBDatabase> {
 
       if (!database.objectStoreNames.contains("sales")) {
         database.createObjectStore("sales", { keyPath: "id" });
+      }
+
+      if (!database.objectStoreNames.contains("categories")) {
+        database.createObjectStore("categories", { keyPath: "id" });
       }
     };
   });
@@ -172,6 +178,57 @@ export async function updateStock(productId: string, quantitySold: number): Prom
 export async function getLowStockProducts(): Promise<Product[]> {
   const products = await getAllProducts();
   return products.filter((p) => (p.stock ?? 0) <= (p.lowStockThreshold ?? 5));
+}
+
+// Category colors for default categories
+const DEFAULT_CATEGORY_COLORS: Record<string, string> = {
+  Tabaco: "#f59e0b",
+  Acessórios: "#a855f7",
+  Bebidas: "#06b6d4",
+  Snacks: "#22c55e",
+  Outros: "#6b7280",
+};
+
+export function getCategories(): Category[] {
+  const stored = localStorage.getItem(CATEGORIES_KEY);
+  if (stored) {
+    return JSON.parse(stored);
+  }
+  // Initialize with default categories
+  const defaultCats: Category[] = DEFAULT_CATEGORIES.map((name) => ({
+    id: crypto.randomUUID(),
+    name,
+    color: DEFAULT_CATEGORY_COLORS[name] || "#6b7280",
+  }));
+  localStorage.setItem(CATEGORIES_KEY, JSON.stringify(defaultCats));
+  return defaultCats;
+}
+
+export function saveCategories(categories: Category[]): void {
+  localStorage.setItem(CATEGORIES_KEY, JSON.stringify(categories));
+}
+
+export function addCategory(category: Omit<Category, "id">): Category {
+  const categories = getCategories();
+  const newCategory: Category = { ...category, id: crypto.randomUUID() };
+  categories.push(newCategory);
+  saveCategories(categories);
+  return newCategory;
+}
+
+export function updateCategory(category: Category): Category {
+  const categories = getCategories();
+  const index = categories.findIndex((c) => c.id === category.id);
+  if (index !== -1) {
+    categories[index] = category;
+    saveCategories(categories);
+  }
+  return category;
+}
+
+export function deleteCategory(id: string): void {
+  const categories = getCategories().filter((c) => c.id !== id);
+  saveCategories(categories);
 }
 
 const DEMO_PRODUCTS = [

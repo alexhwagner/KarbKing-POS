@@ -16,27 +16,28 @@ import {
 } from "@/components/ui/alert-dialog";
 import { ProductForm } from "@/components/product-form";
 import { SearchIcon, PlusIcon, EditIcon, TrashIcon } from "@/components/icons";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Layers } from "lucide-react";
+import { CategoryManager } from "@/components/category-manager";
 import { useProducts } from "@/hooks/use-products";
+import { useCategories } from "@/hooks/use-categories";
 import { useToast } from "@/hooks/use-toast";
 import type { Product } from "@shared/schema";
 
-const categoryColors: Record<string, string> = {
-  Tabaco: "bg-amber-500/20 text-amber-400 border-amber-500/30",
-  Acessórios: "bg-neon-purple/20 text-neon-purple border-neon-purple/30",
-  Bebidas: "bg-neon-blue/20 text-neon-blue border-neon-blue/30",
-  Snacks: "bg-neon-green/20 text-neon-green border-neon-green/30",
-  Outros: "bg-muted text-muted-foreground border-border",
-};
+function getCategoryColor(categories: Array<{id: string; name: string; color: string}>, categoryName: string): string {
+  const category = categories.find((c) => c.name === categoryName);
+  return category?.color || "#6b7280";
+}
 
 export default function Products() {
   const { products, loading, createProduct, editProduct, removeProduct } =
     useProducts();
+  const { categories } = useCategories();
   const { toast } = useToast();
   const [search, setSearch] = useState("");
   const [formOpen, setFormOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | undefined>();
   const [deleteProduct, setDeleteProduct] = useState<Product | null>(null);
+  const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
 
   const filteredProducts = useMemo(() => {
     return products.filter((product) =>
@@ -114,14 +115,25 @@ export default function Products() {
             data-testid="input-search-products"
           />
         </div>
-        <Button
-          className="gap-2 bg-neon-purple hover:bg-neon-purple/90"
-          onClick={() => setFormOpen(true)}
-          data-testid="button-add-product"
-        >
-          <PlusIcon className="h-4 w-4" />
-          Adicionar Produto
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            className="gap-2"
+            onClick={() => setCategoryManagerOpen(true)}
+            data-testid="button-manage-categories"
+          >
+            <Layers className="h-4 w-4" />
+            <span className="hidden sm:inline">Categorias</span>
+          </Button>
+          <Button
+            className="gap-2 bg-neon-purple hover:bg-neon-purple/90"
+            onClick={() => setFormOpen(true)}
+            data-testid="button-add-product"
+          >
+            <PlusIcon className="h-4 w-4" />
+            Adicionar Produto
+          </Button>
+        </div>
       </div>
 
       {lowStockProducts.length > 0 && !loading && (
@@ -192,7 +204,12 @@ export default function Products() {
                     </h3>
                     <Badge
                       variant="outline"
-                      className={`text-xs ${categoryColors[product.category] || categoryColors.Outros}`}
+                      className="text-xs"
+                      style={{
+                        backgroundColor: `${getCategoryColor(categories, product.category)}20`,
+                        color: getCategoryColor(categories, product.category),
+                        borderColor: `${getCategoryColor(categories, product.category)}50`,
+                      }}
                     >
                       {product.category}
                     </Badge>
@@ -283,6 +300,11 @@ export default function Products() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <CategoryManager
+        open={categoryManagerOpen}
+        onOpenChange={setCategoryManagerOpen}
+      />
     </div>
   );
 }

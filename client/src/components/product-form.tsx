@@ -17,7 +17,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { PRODUCT_CATEGORIES, type Product } from "@shared/schema";
+import { useCategories } from "@/hooks/use-categories";
+import type { Product } from "@shared/schema";
 
 const productFormSchema = z.object({
   name: z.string().min(1, "Nome é obrigatório"),
@@ -42,6 +43,8 @@ export function ProductForm({
   onOpenChange,
   onSubmit,
 }: ProductFormProps) {
+  const { categories } = useCategories();
+  
   const {
     register,
     handleSubmit,
@@ -117,9 +120,15 @@ export function ProductForm({
                   <SelectValue placeholder="Selecione" />
                 </SelectTrigger>
                 <SelectContent>
-                  {PRODUCT_CATEGORIES.map((cat) => (
-                    <SelectItem key={cat} value={cat}>
-                      {cat}
+                  {categories.map((cat) => (
+                    <SelectItem key={cat.id} value={cat.name}>
+                      <div className="flex items-center gap-2">
+                        <div
+                          className="h-3 w-3 rounded-full"
+                          style={{ backgroundColor: cat.color }}
+                        />
+                        {cat.name}
+                      </div>
                     </SelectItem>
                   ))}
                 </SelectContent>

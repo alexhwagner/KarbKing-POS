@@ -32,70 +32,106 @@ export function ReceiptModal({
     minute: "2-digit",
   });
 
-  const handlePrint = () => {
-    if (receiptRef.current) {
-      const printContent = receiptRef.current.innerHTML;
-      const printWindow = window.open("", "_blank", "width=300,height=600");
-      if (printWindow) {
-        printWindow.document.write(`
-          <!DOCTYPE html>
-          <html>
-            <head>
-              <title>Ticket - KarbKing Tabacaria</title>
-              <style>
-                @page { margin: 0; size: 80mm auto; }
-                body {
-                  font-family: 'Courier New', monospace;
-                  font-size: 12px;
-                  line-height: 1.4;
-                  padding: 10px;
-                  margin: 0;
-                  width: 80mm;
-                  background: white;
-                  color: black;
-                }
-                .receipt-header { text-align: center; margin-bottom: 15px; }
-                .receipt-title { font-size: 18px; font-weight: bold; margin-bottom: 5px; }
-                .receipt-date { font-size: 11px; color: #666; }
-                .receipt-divider { 
-                  border-top: 1px dashed #333; 
-                  margin: 10px 0; 
-                }
-                .receipt-item { 
-                  display: flex; 
-                  justify-content: space-between;
-                  margin: 5px 0;
-                }
-                .receipt-item-name { flex: 1; }
-                .receipt-item-qty { width: 30px; text-align: center; }
-                .receipt-item-price { width: 60px; text-align: right; }
-                .receipt-total { 
-                  font-size: 16px; 
-                  font-weight: bold; 
-                  text-align: right;
-                  margin-top: 10px;
-                }
-                .receipt-footer { 
-                  text-align: center; 
-                  margin-top: 20px; 
-                  font-size: 11px;
-                }
-              </style>
-            </head>
-            <body>${printContent}</body>
-          </html>
-        `);
-        printWindow.document.close();
-        printWindow.focus();
-        printWindow.print();
-        printWindow.close();
+  const handlePrint = (): Promise<void> => {
+    return new Promise((resolve) => {
+      if (receiptRef.current) {
+        const printContent = receiptRef.current.innerHTML;
+        const printWindow = window.open("", "_blank", "width=300,height=600");
+        if (printWindow) {
+          printWindow.document.write(`
+            <!DOCTYPE html>
+            <html>
+              <head>
+                <title>Ticket - KarbKing Tabacaria</title>
+                <style>
+                  @page { margin: 0; size: 80mm auto; }
+                  body {
+                    font-family: 'Courier New', monospace;
+                    font-size: 12px;
+                    line-height: 1.4;
+                    padding: 10px;
+                    margin: 0;
+                    width: 80mm;
+                    background: white;
+                    color: black;
+                  }
+                  .receipt-header { text-align: center; margin-bottom: 15px; }
+                  .receipt-title { font-size: 18px; font-weight: bold; margin-bottom: 5px; }
+                  .receipt-date { font-size: 11px; color: #666; }
+                  .receipt-divider { 
+                    border-top: 1px dashed #333; 
+                    margin: 10px 0; 
+                  }
+                  .receipt-item { 
+                    display: flex; 
+                    justify-content: space-between;
+                    margin: 5px 0;
+                  }
+                  .receipt-item-name { flex: 1; }
+                  .receipt-item-qty { width: 30px; text-align: center; }
+                  .receipt-item-price { width: 60px; text-align: right; }
+                  .receipt-total { 
+                    font-size: 16px; 
+                    font-weight: bold; 
+                    text-align: right;
+                    margin-top: 10px;
+                  }
+                  .receipt-footer { 
+                    text-align: center; 
+                    margin-top: 20px; 
+                    font-size: 11px;
+                  }
+                </style>
+              </head>
+              <body>${printContent}</body>
+            </html>
+          `);
+          printWindow.document.close();
+          
+          let resolved = false;
+          const completeResolve = () => {
+            if (!resolved) {
+              resolved = true;
+              resolve();
+            }
+          };
+          
+          printWindow.onafterprint = () => {
+            printWindow.close();
+            completeResolve();
+          };
+          
+          printWindow.onload = () => {
+            printWindow.focus();
+            printWindow.print();
+          };
+          
+          // Fallback if onload/onafterprint doesn't fire
+          setTimeout(() => {
+            if (!resolved) {
+              printWindow.focus();
+              printWindow.print();
+              setTimeout(() => {
+                try { printWindow.close(); } catch {}
+                completeResolve();
+              }, 1000);
+            }
+          }, 200);
+        } else {
+          resolve();
+        }
+      } else {
+        resolve();
       }
-    }
+    });
   };
 
-  const handleConfirmWithPrint = () => {
-    handlePrint();
-    onConfirm();
+  const handleConfirmWithPrint = async () => {
+    try {
+      await handlePrint();
+    } finally {
+      onConfirm();
+    }
   };
 
   return (
@@ -164,19 +200,18 @@ export function ReceiptModal({
           <Button
             variant="outline"
             className="flex-1"
-            onClick={handleConfirmWithPrint}
-            data-testid="button-print-receipt"
+            onClick={onConfirm}
+            data-testid="button-skip-print"
           >
-            <PrintIcon className="mr-2 h-4 w-4" />
-            Imprimir e Concluir
+            Sem Imprimir
           </Button>
           <Button
-            className="flex-1 bg-neon-green hover:bg-neon-green/90 text-black"
-            onClick={onConfirm}
+            className="flex-1 gap-2 bg-neon-green hover:bg-neon-green/90 text-black"
+            onClick={handleConfirmWithPrint}
             data-testid="button-confirm-sale"
           >
-            <CheckIcon className="mr-2 h-4 w-4" />
-            Concluir
+            <PrintIcon className="h-4 w-4" />
+            Imprimir Ticket
           </Button>
         </div>
       </DialogContent>

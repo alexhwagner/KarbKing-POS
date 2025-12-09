@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PlusIcon } from "@/components/icons";
 import { AlertTriangle } from "lucide-react";
+import { useCategories } from "@/hooks/use-categories";
 import type { Product } from "@shared/schema";
 
 interface ProductCardProps {
@@ -10,16 +11,10 @@ interface ProductCardProps {
   onAdd: (product: Product) => void;
 }
 
-const categoryColors: Record<string, string> = {
-  Tabaco: "bg-amber-500/20 text-amber-400 border-amber-500/30",
-  Acessórios: "bg-neon-purple/20 text-neon-purple border-neon-purple/30",
-  Bebidas: "bg-neon-blue/20 text-neon-blue border-neon-blue/30",
-  Snacks: "bg-neon-green/20 text-neon-green border-neon-green/30",
-  Outros: "bg-muted text-muted-foreground border-border",
-};
-
 export function ProductCard({ product, onAdd }: ProductCardProps) {
-  const categoryColor = categoryColors[product.category] || categoryColors.Outros;
+  const { categories } = useCategories();
+  const category = categories.find((c) => c.name === product.category);
+  const categoryColor = category?.color || "#6b7280";
   const isLowStock = (product.stock ?? 0) <= (product.lowStockThreshold ?? 5);
   const isOutOfStock = (product.stock ?? 0) === 0;
 
@@ -42,7 +37,12 @@ export function ProductCard({ product, onAdd }: ProductCardProps) {
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
               <Badge
                 variant="outline"
-                className={`text-xs ${categoryColor}`}
+                className="text-xs"
+                style={{
+                  backgroundColor: `${categoryColor}20`,
+                  color: categoryColor,
+                  borderColor: `${categoryColor}50`,
+                }}
                 data-testid={`badge-category-${product.id}`}
               >
                 {product.category}

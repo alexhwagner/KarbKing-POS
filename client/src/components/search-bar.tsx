@@ -1,7 +1,7 @@
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { SearchIcon, XIcon } from "@/components/icons";
-import { PRODUCT_CATEGORIES } from "@shared/schema";
+import { useCategories } from "@/hooks/use-categories";
 
 interface SearchBarProps {
   search: string;
@@ -16,6 +16,8 @@ export function SearchBar({
   category,
   onCategoryChange,
 }: SearchBarProps) {
+  const { categories } = useCategories();
+
   return (
     <div className="space-y-3">
       <div className="relative">
@@ -53,20 +55,24 @@ export function SearchBar({
         >
           Todos
         </Button>
-        {PRODUCT_CATEGORIES.map((cat) => (
+        {categories.map((cat) => (
           <Button
-            key={cat}
-            variant={category === cat ? "default" : "outline"}
+            key={cat.id}
+            variant={category === cat.name ? "default" : "outline"}
             size="sm"
-            onClick={() => onCategoryChange(cat)}
+            onClick={() => onCategoryChange(cat.name)}
             className={
-              category === cat
+              category === cat.name
                 ? "bg-neon-purple hover:bg-neon-purple/90"
                 : ""
             }
-            data-testid={`button-category-${cat.toLowerCase()}`}
+            data-testid={`button-category-${cat.name.toLowerCase()}`}
           >
-            {cat}
+            <div
+              className="mr-1.5 h-2 w-2 rounded-full"
+              style={{ backgroundColor: cat.color }}
+            />
+            {cat.name}
           </Button>
         ))}
       </div>
