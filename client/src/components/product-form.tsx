@@ -1,0 +1,152 @@
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { PRODUCT_CATEGORIES, type Product } from "@shared/schema";
+
+const productFormSchema = z.object({
+  name: z.string().min(1, "Nome é obrigatório"),
+  price: z.coerce.number().positive("Preço deve ser positivo"),
+  category: z.string().min(1, "Categoria é obrigatória"),
+});
+
+type ProductFormData = z.infer<typeof productFormSchema>;
+
+interface ProductFormProps {
+  product?: Product;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSubmit: (data: ProductFormData) => void;
+}
+
+export function ProductForm({
+  product,
+  open,
+  onOpenChange,
+  onSubmit,
+}: ProductFormProps) {
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    watch,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<ProductFormData>({
+    resolver: zodResolver(productFormSchema),
+    defaultValues: {
+      name: product?.name || "",
+      price: product?.price || 0,
+      category: product?.category || "",
+    },
+  });
+
+  const category = watch("category");
+
+  const handleFormSubmit = async (data: ProductFormData) => {
+    onSubmit(data);
+    reset();
+    onOpenChange(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>
+            {product ? "Editar Produto" : "Novo Produto"}
+          </DialogTitle>
+        </DialogHeader>
+        <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="name">Nome do Produto</Label>
+            <Input
+              id="name"
+              placeholder="Ex: Cigarro Marlboro"
+              {...register("name")}
+              data-testid="input-product-name"
+            />
+            {errors.name && (
+              <p className="text-sm text-destructive">{errors.name.message}</p>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="price">Preço (R$)</Label>
+            <Input
+              id="price"
+              type="number"
+              step="0.01"
+              min="0"
+              placeholder="0.00"
+              {...register("price")}
+              data-testid="input-product-price"
+            />
+            {errors.price && (
+              <p className="text-sm text-destructive">{errors.price.message}</p>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="category">Categoria</Label>
+            <Select
+              value={category}
+              onValueChange={(value) => setValue("category", value)}
+            >
+              <SelectTrigger data-testid="select-category">
+                <SelectValue placeholder="Selecione uma categoria" />
+              </SelectTrigger>
+              <SelectContent>
+                {PRODUCT_CATEGORIES.map((cat) => (
+                  <SelectItem key={cat} value={cat}>
+                    {cat}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {errors.category && (
+              <p className="text-sm text-destructive">
+                {errors.category.message}
+              </p>
+            )}
+          </div>
+
+          <div className="flex gap-3 pt-4">
+            <Button
+              type="button"
+              variant="outline"
+              className="flex-1"
+              onClick={() => onOpenChange(false)}
+              data-testid="button-cancel"
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              className="flex-1 bg-neon-purple hover:bg-neon-purple/90"
+              disabled={isSubmitting}
+              data-testid="button-save-product"
+            >
+              {isSubmitting ? "Salvando..." : "Salvar"}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

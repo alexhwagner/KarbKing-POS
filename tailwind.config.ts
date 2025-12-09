@@ -81,6 +81,11 @@ export default {
           busy: "rgb(239 68 68)",
           offline: "rgb(156 163 175)",
         },
+        neon: {
+          purple: "hsl(var(--neon-purple) / <alpha-value>)",
+          blue: "hsl(var(--neon-blue) / <alpha-value>)",
+          green: "hsl(var(--neon-green) / <alpha-value>)",
+        },
       },
       fontFamily: {
         sans: ["var(--font-sans)"],
